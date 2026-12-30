@@ -130,13 +130,13 @@ export default function Dashboard() {
         body: JSON.stringify({ sessionId }),
       });
       const data = res.json || {};
-      if (!res.ok) throw new Error(data.error || data.raw || 'Failed to activate premium');
+      if (!res.ok) throw new Error(data.error || data.raw || 'Failed to activate PANKAKA mode');
 
-      showToast('Premium activated. Your subscription data has been updated.', 'success');
+      showToast('PANKAKA mode is active. Open the mobile app and sign in with this email to use it there.', 'success');
       await loadPaymentHistory();
     } catch (err: any) {
       console.error('Checkout sync error:', err);
-      showToast(err.message || 'Payment confirmed, but premium sync failed', 'error');
+      showToast(err.message || 'Payment confirmed, but activation is still syncing. Use Refresh status.', 'error');
     } finally {
       setSyncingCheckout(false);
       window.history.replaceState({}, '', '/dashboard');
@@ -160,7 +160,7 @@ export default function Dashboard() {
       if (!res.ok) throw new Error(data.error || data.raw || 'No completed Stripe checkout found for this account');
       await loadPaymentHistory();
       await loadSubscriptionDetails();
-      showToast('Premium status synchronized from Stripe', 'success');
+      showToast('Status synchronized', 'success');
     } catch (err: any) {
       console.error('Failed to refresh status:', err);
       showToast(err.message || 'Failed to refresh status', 'error');
@@ -230,7 +230,7 @@ export default function Dashboard() {
           });
           const data = res.json || {};
           if (!res.ok) throw new Error(data.error || data.raw || 'Failed to stop auto-renewal');
-          showToast('Auto-renewal stopped. Premium remains active until the current period ends.', 'success');
+          showToast('Auto-renewal stopped. PANKAKA mode stays active until the current period ends.', 'success');
           await loadSubscriptionDetails();
       } catch (err: any) {
           console.error(err);
@@ -292,7 +292,7 @@ export default function Dashboard() {
           <div>
             <h1 className="text-3xl font-bold text-white">Dashboard</h1>
             <p className="text-zinc-400">
-              {syncingCheckout ? 'Activating your premium subscription...' : `Welcome back, ${user?.email}`}
+              {syncingCheckout ? 'Activating PANKAKA mode...' : `Welcome back, ${user?.email}`}
             </p>
           </div>
           <button 
@@ -305,15 +305,15 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* Premium Status Card */}
+        {/* PANKAKA Status Card */}
         <div className="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-white/10 p-8 rounded-2xl mb-8 flex flex-col gap-6">
             <div className="flex items-center justify-between">
                 <div>
-                    <h2 className="text-2xl font-bold text-white mb-2">Premium Status</h2>
-                    {premiumStatus === 'PREMIUM' && (
+                    <h2 className="text-2xl font-bold text-white mb-2">PANKAKA mode</h2>
+                    {(premiumStatus === 'PREMIUM' || premiumStatus === 'PREMIUM_TRIAL') && !userData?.isLifetime && (
                         <div className="flex items-center gap-2">
                             <Zap className="w-4 h-4 text-green-500" />
-                            <span className="text-green-500 font-semibold">Premium Active</span>
+                            <span className="text-green-500 font-semibold">{premiumStatus === 'PREMIUM_TRIAL' ? 'Free trial active' : 'PANKAKA active'}</span>
                             {daysRemaining > 0 && (
                               <span className="text-zinc-400 text-sm">({daysRemaining} days remaining)</span>
                             )}
@@ -328,29 +328,32 @@ export default function Dashboard() {
                     {premiumStatus === 'CANCELING' && (
                         <div className="flex items-center gap-2">
                             <Zap className="w-4 h-4 text-amber-500" />
-                            <span className="text-amber-500 font-semibold">Premium Active - Renewal Stopped</span>
+                            <span className="text-amber-500 font-semibold">PANKAKA active - renewal stopped</span>
                             {daysRemaining > 0 && (
                               <span className="text-zinc-400 text-sm">({daysRemaining} days remaining)</span>
                             )}
                         </div>
                     )}
                     {premiumStatus === 'FREE' && (
-                        <span className="text-zinc-400">You are on the FREE tier</span>
+                        <span className="text-zinc-400">You are in free mode</span>
+                    )}
+                    {premiumStatus === 'PAST_DUE' && (
+                        <span className="font-semibold text-red-400">Payment failed. Update your card with Manage billing to restore PANKAKA mode.</span>
                     )}
                 </div>
                 <div className={`flex items-center gap-2 text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-full border ${
-                  premiumStatus === 'PREMIUM' || premiumStatus === 'CANCELING' || userData?.isLifetime
+                  isPremium
                     ? 'bg-green-500/10 text-green-500 border-green-500/20'
                     : 'bg-zinc-800 text-zinc-400 border-white/10'
                 }`}>
-                    <span>{userData?.isLifetime ? 'LIFETIME' : premiumStatus === 'CANCELING' ? 'ENDING' : premiumStatus === 'PREMIUM' ? 'ACTIVE' : 'FREE'}</span>
+                    <span>{userData?.isLifetime ? 'LIFETIME' : premiumStatus === 'CANCELING' ? 'ENDING' : premiumStatus === 'PREMIUM_TRIAL' ? 'TRIAL' : premiumStatus === 'PREMIUM' ? 'ACTIVE' : premiumStatus === 'PAST_DUE' ? 'PAYMENT FAILED' : 'FREE'}</span>
                 </div>
             </div>
 
             {isPremium && (
                 <div className="flex items-start gap-3 rounded-lg border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-100">
                     <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
-                    <p>{userData?.premiumActivationMessage || 'Your PREMIUM subscription will take effect when you sign in to the mobile app with this same email address.'}</p>
+                    <p>PANKAKA mode is active on every device where you sign in with {user?.email}.</p>
                 </div>
             )}
 
@@ -468,7 +471,7 @@ export default function Dashboard() {
                         className="flex-1 px-4 py-3 bg-amber-500 text-black font-bold rounded-lg text-sm hover:bg-amber-400 transition-colors flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20"
                     >
                         <CreditCard className="w-4 h-4" />
-                        Upgrade to Premium
+                        Unlock PANKAKA mode
                     </button>
                 )}
                 <button 
@@ -550,8 +553,8 @@ export default function Dashboard() {
         {!isPremium && (
             <div className="bg-gradient-to-br from-amber-500/10 to-transparent border border-amber-500/20 p-8 rounded-2xl text-center">
                 <Zap className="w-12 h-12 text-amber-500 mx-auto mb-4" />
-                <h3 className="text-xl font-bold text-white mb-2">Unlock Premium Features</h3>
-                <p className="text-zinc-400 mb-6">Upgrade to access premium features, remove ads, and get priority support.</p>
+                <h3 className="text-xl font-bold text-white mb-2">Unlock PANKAKA mode</h3>
+                <p className="text-zinc-400 mb-6">Get 10 hours of transcription a day, files up to 3 hours and no ads, on the web and on your phone. Start with a 7-day free trial.</p>
                 <button 
                     onClick={() => navigate('/pricing')}
                     className="bg-amber-500 text-black font-bold py-3 px-6 rounded-lg hover:bg-amber-400 transition-colors flex items-center gap-2 mx-auto"

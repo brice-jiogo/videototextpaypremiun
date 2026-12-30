@@ -4,6 +4,7 @@
  */
 
 import React from 'react';
+import { MotionConfig } from 'motion/react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import Navigation from './components/Navigation';
@@ -19,6 +20,7 @@ import ForgotPassword from './pages/ForgotPassword';
 export default function App() {
   return (
     <AuthProvider>
+      <MotionConfig reducedMotion="user">
       <Router>
         <div className="min-h-screen bg-[#09090B] text-[#FAFAFA] font-sans flex flex-col">
           <Navigation />
@@ -42,6 +44,7 @@ export default function App() {
           <Toast />
         </div>
       </Router>
+      </MotionConfig>
     </AuthProvider>
   );
 }

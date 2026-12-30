@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { auth } from '../lib/firebase';
 import { signInWithPopup, signInWithRedirect, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import { Eye, EyeOff } from 'lucide-react';
@@ -7,6 +7,10 @@ import { showToast } from '../components/Toast';
 
 export default function Login() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Keep the buyer's intent: a plan chosen on the landing page resumes at checkout after sign-in.
+  const plan = searchParams.get('plan');
+  const nextPath = plan && ['monthly', 'yearly', 'lifetime'].includes(plan) ? `/pricing?plan=${plan}` : '/dashboard';
   const [error, setError] = useState<string | null>(null);
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
@@ -46,7 +50,7 @@ export default function Login() {
         throw popupErr;
       }
       showToast('Welcome! Signed in successfully', 'success');
-      navigate('/dashboard');
+      navigate(nextPath);
     } catch (err: any) {
       // Provide clearer guidance for unauthorized domain in production
       if (err?.code === 'auth/unauthorized-domain') {
@@ -85,7 +89,7 @@ export default function Login() {
       if (isLogin) {
         await signInWithEmailAndPassword(auth, email, password);
         showToast('Welcome back! Signed in successfully', 'success');
-        navigate('/dashboard');
+        navigate(nextPath);
       } else {
         const cred = await createUserWithEmailAndPassword(auth, email, password);
         showToast('Account created successfully! Welcome aboard.', 'success');
@@ -101,7 +105,7 @@ export default function Login() {
           console.warn('Could not mark email verified on server:', markErr);
         }
 
-        navigate('/dashboard');
+        navigate(nextPath);
       }
     } catch (err: any) {
       const errorMap: { [key: string]: string } = {
@@ -204,7 +208,7 @@ export default function Login() {
           {isLogin ? 'Welcome Back' : 'Create an Account'}
         </h2>
         <p className="text-center text-zinc-400 text-sm mb-8">
-          {isLogin ? 'Sign in to manage your PREMIUM account.' : 'Sign up and get instant access to Premium.'}
+          {isLogin ? 'Sign in to continue. Your PANKAKA mode follows you to the mobile app.' : 'Create your account once and use it on the web and on mobile.'}
         </p>
         
         {error && (

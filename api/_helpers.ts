@@ -12,13 +12,48 @@ const DEFAULT_PRODUCTION_APP_URL = 'https://videototextservices.vercel.app';
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || 'voice-reader-1c712';
 
 const PLAN_CONFIG: Record<PlanId, PlanConfig> = {
-  monthly: { name: 'PREMIUM Monthly', amount: Number(process.env.STRIPE_MONTHLY_AMOUNT || 999), interval: 'month' },
-  yearly: { name: 'PREMIUM Yearly', amount: Number(process.env.STRIPE_YEARLY_AMOUNT || 6999), interval: 'year' },
-  lifetime: { name: 'PREMIUM Lifetime', amount: Number(process.env.STRIPE_LIFETIME_AMOUNT || 12999) },
+  monthly: { name: 'PANKAKA Monthly', amount: Number(process.env.STRIPE_MONTHLY_AMOUNT || 999), interval: 'month' },
+  yearly: { name: 'PANKAKA Yearly', amount: Number(process.env.STRIPE_YEARLY_AMOUNT || 6999), interval: 'year' },
+  lifetime: { name: 'PANKAKA Lifetime', amount: Number(process.env.STRIPE_LIFETIME_AMOUNT || 12999) },
 };
 
 const PREMIUM_ACTIVATION_MESSAGE =
-  'Your PREMIUM subscription will take effect when you sign in to the mobile app with this same email address.';
+  'PANKAKA mode is active on every device where you sign in with this same email address.';
+
+export const TRIAL_DAYS = 7;
+
+/** Stripe moved current_period_end to the subscription item in recent API versions; support both. */
+export function subscriptionPeriodEnd(subscription: any): Date | null {
+  const seconds = subscription?.current_period_end ?? subscription?.items?.data?.[0]?.current_period_end;
+  return seconds ? new Date(seconds * 1000) : null;
+}
+
+export function subscriptionPeriodStart(subscription: any): Date | null {
+  const seconds = subscription?.current_period_start ?? subscription?.items?.data?.[0]?.current_period_start;
+  return seconds ? new Date(seconds * 1000) : null;
+}
+
+export type PremiumStatus = 'FREE' | 'PREMIUM' | 'PREMIUM_TRIAL' | 'CANCELING' | 'PAST_DUE';
+
+/** Single source of truth mapping a Stripe subscription to the status stored in Firestore. */
+export function premiumStatusFromSubscription(subscription: any): PremiumStatus {
+  const cancelling = Boolean(subscription?.cancel_at_period_end);
+  switch (subscription?.status) {
+    case 'trialing':
+      return cancelling ? 'CANCELING' : 'PREMIUM_TRIAL';
+    case 'active':
+      return cancelling ? 'CANCELING' : 'PREMIUM';
+    case 'past_due':
+    case 'unpaid':
+      return 'PAST_DUE';
+    default:
+      return 'FREE';
+  }
+}
+
+export function getAdminFirestore() {
+  return getFirestore(getFirebaseAdminApp(true) as App);
+}
 
 let stripeClient: Stripe | null = null;
 
@@ -166,9 +201,9 @@ export async function buildPremiumStateFromCheckoutSession(sessionId: string) {
   const isLifetime = planId === 'lifetime';
   const subscription = typeof session.subscription === 'object' ? session.subscription : null;
   const invoice = typeof session.invoice === 'object' ? session.invoice : null;
-  const premiumEndDate = isLifetime ? null : stripeSecondsToDate((subscription as any)?.current_period_end);
-  const hasActiveTrial = Boolean((subscription as any)?.trial_end && (subscription as any).trial_end > Math.floor(Date.now() / 1000));
-  const premiumStatus = hasActiveTrial ? 'PREMIUM_TRIAL' : 'PREMIUM';
+  const premiumEndDate = isLifetime ? null : subscriptionPeriodEnd(subscription);
+  if (isLifetime && session.payment_status !== 'paid') throw new Error('Stripe payment is not completed yet.');
+  const premiumStatus: PremiumStatus = isLifetime ? 'PREMIUM' : premiumStatusFromSubscription(subscription);
 
   return {
     session,
@@ -176,13 +211,13 @@ export async function buildPremiumStateFromCheckoutSession(sessionId: string) {
     userId: session.client_reference_id || session.metadata?.userId || null,
     updates: {
       premiumStatus,
-      premiumStartDate: new Date(),
+      premiumStartDate: new Date(session.created * 1000),
       premiumEndDate,
-      nextRenewalDate: isLifetime ? null : premiumEndDate,
+      nextRenewalDate: isLifetime || premiumStatus === 'CANCELING' ? null : premiumEndDate,
       subscriptionType: planId,
       billingInterval: PLAN_CONFIG[planId].interval || null,
       isLifetime,
-      subscriptionCancelAtPeriodEnd: false,
+      subscriptionCancelAtPeriodEnd: Boolean((subscription as any)?.cancel_at_period_end),
       subscriptionCanceledAt: null,
       stripeCustomerId: String(session.customer || ''),
       stripeSubscriptionId: session.subscription ? String(typeof session.subscription === 'string' ? session.subscription : session.subscription.id) : null,

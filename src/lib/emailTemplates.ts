@@ -31,7 +31,7 @@ export function generateReceiptEmail(
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Payment Receipt - PREMIUM</title>
+  <title>Payment Receipt - PANKAKA</title>
 </head>
 <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #09090B; color: #FAFAFA;">
   <div style="max-width: 600px; margin: 0 auto; padding: 20px;">
@@ -40,8 +40,8 @@ export function generateReceiptEmail(
       <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 24px;">
         <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #FBBF24 0%, #F59E0B 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: bold; color: #000; font-size: 18px;">P</div>
         <div>
-          <h1 style="margin: 0; font-size: 20px; color: #FAFAFA;">PREMIUM</h1>
-          <p style="margin: 0; font-size: 12px; color: #9CA3AF;">Premium Subscription Service</p>
+          <h1 style="margin: 0; font-size: 20px; color: #FAFAFA;">PANKAKA</h1>
+          <p style="margin: 0; font-size: 12px; color: #9CA3AF;">PANKAKA mode</p>
         </div>
       </div>
       
@@ -63,7 +63,7 @@ export function generateReceiptEmail(
         </div>
         <div>
           <p style="margin: 0 0 4px 0; font-size: 12px; color: #9CA3AF;">Subscription Type</p>
-          <p style="margin: 0; font-size: 14px; color: #FAFAFA;">${subscriptionType || 'Premium'}</p>
+          <p style="margin: 0; font-size: 14px; color: #FAFAFA;">${subscriptionType || 'PANKAKA'}</p>
         </div>
         <div>
           <p style="margin: 0 0 4px 0; font-size: 12px; color: #9CA3AF;">Start Date</p>
@@ -78,7 +78,7 @@ export function generateReceiptEmail(
 
     <!-- Benefits -->
     <div style="background: #0C0C0E; border: 1px solid #333; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
-      <h3 style="margin: 0 0 16px 0; font-size: 16px; color: #FAFAFA; font-weight: 600;">Your Premium Benefits</h3>
+      <h3 style="margin: 0 0 16px 0; font-size: 16px; color: #FAFAFA; font-weight: 600;">Your PANKAKA benefits</h3>
       <ul style="margin: 0; padding: 0; list-style: none;">
         <li style="display: flex; align-items: center; gap: 12px; margin-bottom: 12px;">
           <span style="width: 20px; height: 20px; background: #10B981; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
@@ -94,7 +94,7 @@ export function generateReceiptEmail(
               <path d="M3 6L5 8L9 4" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </span>
-          <span style="font-size: 14px; color: #FAFAFA;">Premium Features</span>
+          <span style="font-size: 14px; color: #FAFAFA;">10 hours a day, files up to 3 hours</span>
         </li>
         <li style="display: flex; align-items: center; gap: 12px;">
           <span style="width: 20px; height: 20px; background: #10B981; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
@@ -115,7 +115,7 @@ export function generateReceiptEmail(
     <!-- Footer -->
     <div style="text-align: center; padding-top: 24px; border-top: 1px solid #333;">
       <p style="margin: 0 0 8px 0; font-size: 12px; color: #9CA3AF;">Need help? Contact our support team</p>
-      <p style="margin: 0; font-size: 12px; color: #6B7280;">PREMIUM Subscription Service</p>
+      <p style="margin: 0; font-size: 12px; color: #6B7280;">PANKAKA mode</p>
     </div>
   </div>
 </body>

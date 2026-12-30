@@ -12,13 +12,13 @@ import { getAuth } from "firebase-admin/auth";
 type PlanId = "monthly" | "yearly" | "lifetime";
 
 const PLAN_CONFIG: Record<PlanId, { name: string; amount: number; interval?: "month" | "year" }> = {
-  monthly: { name: "PREMIUM Monthly", amount: Number(process.env.STRIPE_MONTHLY_AMOUNT || 999), interval: "month" },
+  monthly: { name: "PANKAKA Monthly", amount: Number(process.env.STRIPE_MONTHLY_AMOUNT || 999), interval: "month" },
   yearly: { name: "PREMIUM Yearly", amount: Number(process.env.STRIPE_YEARLY_AMOUNT || 6999), interval: "year" },
   lifetime: { name: "PREMIUM Lifetime", amount: Number(process.env.STRIPE_LIFETIME_AMOUNT || 12999) },
 };
 
 const PREMIUM_ACTIVATION_MESSAGE =
-  "Your PREMIUM subscription will take effect when you sign in to the mobile app with this same email address.";
+  "PANKAKA mode is active on every device where you sign in with this same email address.";
 
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID || "voice-reader-1c712";
 const FIREBASE_WEB_API_KEY =

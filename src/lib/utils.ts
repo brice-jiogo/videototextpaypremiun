@@ -116,6 +116,8 @@ export function calculateCorrectPremiumStatus(premiumStatus: string | null | und
     return premiumStatus;
   }
   
+  if (premiumStatus === 'PAST_DUE') return 'PAST_DUE'; // payment failed: access paused until Stripe recovers it
+
   return 'FREE';
 }
 

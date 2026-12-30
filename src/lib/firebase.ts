@@ -64,7 +64,7 @@ export async function syncUserDocument(user: any) {
                     email: user.email,
                     uid: user.uid,
                     premiumStatus: 'FREE',
-                    premiumActivationMessage: 'Your PREMIUM subscription will take effect when you sign in to the mobile app with this same email address.',
+                    premiumActivationMessage: 'PANKAKA mode is active on every device where you sign in with this same email address.',
                     premiumStartDate: null,
                     premiumEndDate: null,
                     nextRenewalDate: null,
@@ -87,7 +87,7 @@ export async function syncUserDocument(user: any) {
                 return { 
                     email: user.email, 
                     premiumStatus: 'FREE',
-                    premiumActivationMessage: 'Your PREMIUM subscription will take effect when you sign in to the mobile app with this same email address.',
+                    premiumActivationMessage: 'PANKAKA mode is active on every device where you sign in with this same email address.',
                     premiumStartDate: null,
                     premiumEndDate: null,
                     nextRenewalDate: null,

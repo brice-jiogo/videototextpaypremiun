@@ -1,336 +1,180 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { motion } from 'motion/react';
-import { Zap, LayoutList, Shield, Check, Star, Users, TrendingUp, Award } from 'lucide-react';
+import { ArrowRight, Clock, FileAudio, Infinity as InfinityIcon, Languages, Smartphone, Sparkles, UserPlus, Zap, BadgeCheck, MonitorSmartphone } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { COMPARISON, TRIAL_DAYS, type PlanId } from '../lib/plans';
+import PlanCards from '../components/PlanCards';
+import Faq from '../components/Faq';
+import HeroDemo from '../components/HeroDemo';
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 24 },
+  visible: (i: number = 0) => ({ opacity: 1, y: 0, transition: { delay: i * 0.08, duration: 0.55, ease: 'easeOut' as const } }),
+};
+
+const highlights = [
+  { icon: Clock, value: '10 h', label: 'of transcription per day', detail: 'instead of 90 minutes in free mode' },
+  { icon: FileAudio, value: '3 h', label: 'per single file', detail: 'instead of 30 minutes' },
+  { icon: Sparkles, value: '0', label: 'ads, ever', detail: 'a clean, distraction-free app' },
+  { icon: Languages, value: '30+', label: 'app languages', detail: 'built for a global audience' },
+];
+
+const steps = [
+  { icon: UserPlus, title: 'Create your account', text: 'Use the same email or Google account as in the mobile app. It takes 20 seconds.' },
+  { icon: Zap, title: 'Pick your plan', text: `Start with a ${TRIAL_DAYS}-day free trial. Pay securely with Stripe and cancel anytime.` },
+  { icon: Smartphone, title: 'Open the app', text: 'PANKAKA mode switches on by itself on your phone. Nothing to restore, no code to enter.' },
+];
 
 export default function Landing() {
-  const { user, isPremium } = useAuth();
+  const { user, isPremium, isLoading } = useAuth();
   const navigate = useNavigate();
 
-  if (user && isPremium) {
-    navigate('/dashboard');
-    return null;
-  }
+  if (!isLoading && user && isPremium) return <Navigate to="/dashboard" replace />;
 
-  const stats = [
-    { value: '10K+', label: 'Active Users', icon: Users },
-    { value: '99.9%', label: 'Uptime', icon: TrendingUp },
-    { value: '24/7', label: 'Support', icon: Shield },
-    { value: '50+', label: 'Features', icon: Award },
-  ];
-
-  const testimonials = [
-    {
-      name: 'Alex M.',
-      role: 'Power User',
-      content: 'The premium features have completely transformed how I work. Zero ads and priority support make it worth every penny!',
-      rating: 5,
-    },
-    {
-      name: 'Sarah K.',
-      role: 'Content Creator',
-      content: 'I tried the 7-day free trial and was blown away. The premium features save me hours every week.',
-      rating: 5,
-    },
-    {
-      name: 'Mike R.',
-      role: 'Developer',
-      content: 'Best investment I\'ve made this year. The lifetime plan was a no-brainer for the value it provides.',
-      rating: 5,
-    },
-  ];
+  const choosePlan = (plan: PlanId) => navigate(user ? `/pricing?plan=${plan}` : `/login?plan=${plan}`);
 
   return (
-    <div className="flex flex-col flex-1">
-      {/* Hero Section */}
-      <section className="flex-1 flex flex-col items-center justify-center text-center px-4 py-20 bg-[#09090B] relative overflow-hidden">
-        {/* Background gradient */}
-        <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 via-transparent to-transparent pointer-events-none"></div>
-        
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          className="relative z-10"
-        >
-          <motion.h1 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-5xl md:text-7xl font-extrabold tracking-tight max-w-4xl text-white"
-          >
-            Manage your <span className="text-amber-500">PREMIUM</span> Account
-          </motion.h1>
-          
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="mt-6 text-xl text-zinc-400 max-w-2xl"
-          >
-            Get access to premium features with our flexible plans. Start your 7-day free trial today.
-          </motion.p>
-          
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4"
-          >
-            <Link 
-              to={user ? "/dashboard" : "/pricing"}
-              className="px-8 py-4 bg-amber-500 text-black rounded-xl font-bold text-lg hover:bg-amber-400 transition-colors shadow-lg shadow-amber-500/20 transform hover:-translate-y-0.5"
-            >
-              {user ? "Go to Dashboard" : "Start Free Trial"}
-            </Link>
-            {!user && (
-              <Link 
-                to="/login"
-                className="px-8 py-4 bg-zinc-900 border border-white/20 text-white rounded-xl font-bold text-lg hover:bg-zinc-800 transition-colors"
-              >
-                Sign In
-              </Link>
-            )}
+    <div className="flex flex-1 flex-col bg-[#09090B]">
+      {/* Hero */}
+      <section className="relative overflow-hidden px-6 pb-20 pt-16 md:pb-28 md:pt-24">
+        <div aria-hidden="true" className="aurora pointer-events-none absolute inset-x-0 -top-40 mx-auto h-[620px] max-w-5xl rounded-full bg-gradient-to-r from-amber-500/25 via-orange-500/10 to-fuchsia-500/15 blur-3xl" />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-14 lg:grid-cols-2">
+          <div className="text-center lg:text-start">
+            <motion.p initial="hidden" animate="visible" variants={fadeUp} className="mb-5 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
+              <BadgeCheck className="h-4 w-4" aria-hidden="true" /> {TRIAL_DAYS}-day free trial · Cancel anytime
+            </motion.p>
+            <motion.h1 initial="hidden" animate="visible" custom={1} variants={fadeUp} className="text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-6xl">
+              Turn hours of video into text, <span className="bg-gradient-to-r from-amber-300 to-orange-500 bg-clip-text text-transparent">without limits.</span>
+            </motion.h1>
+            <motion.p initial="hidden" animate="visible" custom={2} variants={fadeUp} className="mx-auto mt-6 max-w-xl text-lg text-zinc-400 lg:mx-0">
+              Unlock PANKAKA mode: 10 hours of transcription a day, files up to 3 hours and no ads. Buy it here once, and it works on the web and in your Video to Text mobile app.
+            </motion.p>
+            <motion.div initial="hidden" animate="visible" custom={3} variants={fadeUp} className="mt-9 flex flex-col items-center gap-4 sm:flex-row lg:justify-start justify-center">
+              <a href="#plans" className="group inline-flex items-center gap-2 rounded-xl bg-amber-400 px-8 py-4 text-base font-bold text-black shadow-xl shadow-amber-500/30 transition-all hover:-translate-y-0.5 hover:bg-amber-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-200">
+                Start my free trial <ArrowRight className="h-5 w-5 transition-transform group-hover:translate-x-1 rtl:rotate-180" aria-hidden="true" />
+              </a>
+              {!user && (
+                <Link to="/login" className="rounded-xl border border-white/15 px-8 py-4 text-base font-semibold text-white transition-colors hover:bg-white/5">
+                  I already have an account
+                </Link>
+              )}
+            </motion.div>
+            <motion.p initial="hidden" animate="visible" custom={4} variants={fadeUp} className="mt-5 text-sm text-zinc-500">
+              From $5.83 / month on the yearly plan · Secure payment by Stripe
+            </motion.p>
+          </div>
+          <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: 0.2, duration: 0.7 }}>
+            <HeroDemo />
           </motion.div>
-        </motion.div>
+        </div>
       </section>
 
-      {/* Stats Section */}
-      <section className="py-20 bg-[#0C0C0E] border-t border-white/5">
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((stat, idx) => (
-              <motion.div
-                key={stat.label}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                viewport={{ once: true }}
-                className="text-center"
-              >
-                <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center mx-auto mb-4">
-                  <stat.icon className="w-6 h-6 text-amber-500" />
-                </div>
-                <p className="text-3xl font-bold text-white mb-1">{stat.value}</p>
-                <p className="text-zinc-400 text-sm">{stat.label}</p>
-              </motion.div>
+      {/* Numbers */}
+      <section className="border-y border-white/5 bg-[#0C0C0E] px-6 py-16">
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-8 lg:grid-cols-4">
+          {highlights.map((item, i) => (
+            <motion.div key={item.label} variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i} className="text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-amber-400/10">
+                <item.icon className="h-6 w-6 text-amber-400" aria-hidden="true" />
+              </div>
+              <p className="text-4xl font-extrabold text-white">{item.value}</p>
+              <p className="mt-1 text-sm font-semibold text-zinc-200">{item.label}</p>
+              <p className="mt-1 text-xs text-zinc-500">{item.detail}</p>
+            </motion.div>
+          ))}
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="px-6 py-24">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="text-center text-3xl font-extrabold text-white md:text-4xl">One account. Web and phone in sync.</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-center text-zinc-400">Your purchase is attached to your account, not to a device.</p>
+          <ol className="mt-14 grid gap-6 md:grid-cols-3">
+            {steps.map((step, i) => (
+              <motion.li key={step.title} variants={fadeUp} initial="hidden" whileInView="visible" viewport={{ once: true }} custom={i} className="relative rounded-2xl border border-white/10 bg-[#0C0C0E] p-7">
+                <span className="absolute -top-3 start-6 rounded-full bg-amber-400 px-3 py-0.5 text-xs font-extrabold text-black">Step {i + 1}</span>
+                <step.icon className="mb-4 h-7 w-7 text-amber-400" aria-hidden="true" />
+                <h3 className="text-lg font-bold text-white">{step.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-zinc-400">{step.text}</p>
+              </motion.li>
             ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* Comparison */}
+      <section className="border-t border-white/5 bg-[#0C0C0E] px-6 py-24">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="text-center text-3xl font-extrabold text-white md:text-4xl">Free is great. PANKAKA is unlimited-feeling.</h2>
+          <div className="mt-12 overflow-hidden rounded-2xl border border-white/10">
+            <table className="w-full text-start text-sm">
+              <caption className="sr-only">Free mode compared with PANKAKA mode</caption>
+              <thead className="bg-white/5 text-xs uppercase tracking-wider text-zinc-400">
+                <tr>
+                  <th scope="col" className="px-4 py-3 text-start font-semibold">What you get</th>
+                  <th scope="col" className="px-4 py-3 text-start font-semibold">Free</th>
+                  <th scope="col" className="px-4 py-3 text-start font-semibold text-amber-400">PANKAKA</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/5">
+                {COMPARISON.map((row) => (
+                  <tr key={row.label}>
+                    <th scope="row" className="px-4 py-4 text-start font-medium text-zinc-200">{row.label}</th>
+                    <td className="px-4 py-4 text-zinc-400">{row.free}</td>
+                    <td className="px-4 py-4 font-semibold text-white">{row.pankaka}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="py-24 bg-[#09090B]">
-        <div className="max-w-7xl mx-auto px-6">
-          <h2 className="text-4xl font-bold text-center mb-16 text-white">Premium Benefits</h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0 }}
-              viewport={{ once: true }}
-              className="flex flex-col items-start p-6 bg-zinc-900/50 border border-white/5 rounded-2xl hover:border-amber-500/30 transition-colors"
-            >
-              <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 mb-6">
-                <Zap className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold mb-2 text-white">Premium Features</h3>
-              <p className="text-zinc-400">Unlock powerful features designed to enhance your experience.</p>
-            </motion.div>
-
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              viewport={{ once: true }}
-              className="flex flex-col items-start p-6 bg-zinc-900/50 border border-white/5 rounded-2xl hover:border-amber-500/30 transition-colors"
-            >
-              <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 mb-6">
-                <LayoutList className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold mb-2 text-white">Zero Ads</h3>
-              <p className="text-zinc-400">Enjoy an uninterrupted experience without distractions.</p>
-            </motion.div>
-
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              viewport={{ once: true }}
-              className="flex flex-col items-start p-6 bg-zinc-900/50 border border-white/5 rounded-2xl hover:border-amber-500/30 transition-colors"
-            >
-              <div className="w-12 h-12 bg-amber-500/10 rounded-xl flex items-center justify-center text-amber-500 mb-6">
-                <Shield className="w-6 h-6" />
-              </div>
-              <h3 className="text-xl font-bold mb-2 text-white">Priority Support</h3>
-              <p className="text-zinc-400">Get fast, dedicated support when you need it most.</p>
-            </motion.div>
-          </div>
+      {/* Plans */}
+      <section id="plans" className="scroll-mt-20 px-6 py-24">
+        <div className="mx-auto max-w-7xl">
+          <h2 className="text-center text-3xl font-extrabold text-white md:text-4xl">Pick the plan that fits you</h2>
+          <p className="mx-auto mb-14 mt-3 max-w-2xl text-center text-zinc-400">
+            Every plan includes the full PANKAKA mode. Most people choose Yearly: it costs less than 6 dollars a month.
+          </p>
+          <PlanCards onSelect={choosePlan} />
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="py-24 bg-[#0C0C0E] border-t border-white/5">
-        <div className="max-w-7xl mx-auto px-6">
-          <h2 className="text-4xl font-bold text-center mb-16 text-white">What Our Users Say</h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            {testimonials.map((testimonial, idx) => (
-              <motion.div
-                key={testimonial.name}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: idx * 0.1 }}
-                viewport={{ once: true }}
-                className="p-8 bg-zinc-900/50 border border-white/5 rounded-2xl hover:border-amber-500/30 transition-colors"
-              >
-                <div className="flex items-center gap-1 mb-4">
-                  {[...Array(testimonial.rating)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 text-amber-500 fill-amber-500" />
-                  ))}
-                </div>
-                <p className="text-zinc-300 mb-6 italic">"{testimonial.content}"</p>
-                <div>
-                  <p className="text-white font-semibold">{testimonial.name}</p>
-                  <p className="text-zinc-500 text-sm">{testimonial.role}</p>
-                </div>
-              </motion.div>
-            ))}
-          </div>
+      {/* FAQ */}
+      <section className="border-t border-white/5 bg-[#0C0C0E] px-6 py-24">
+        <div className="mx-auto max-w-3xl">
+          <h2 className="mb-10 text-center text-3xl font-extrabold text-white md:text-4xl">Questions, answered</h2>
+          <Faq />
         </div>
       </section>
 
-      {/* Plans Preview */}
-      <section className="py-24 bg-[#09090B]">
-        <div className="max-w-7xl mx-auto px-6">
-          <h2 className="text-4xl font-bold text-center mb-16 text-white">Simple, Transparent Pricing</h2>
-          <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
-            {/* Monthly */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="p-8 bg-zinc-900/50 border border-white/10 rounded-2xl flex flex-col"
-            >
-              <h3 className="text-xl font-bold text-white mb-2">Monthly</h3>
-              <div className="flex items-baseline gap-1 mb-6">
-                <span className="text-4xl font-extrabold text-white">$9.99</span>
-                <span className="text-zinc-400">/month</span>
-              </div>
-              <p className="text-sm text-zinc-400 mb-6">7-day free trial included</p>
-              <ul className="space-y-3 flex-1">
-                <li className="flex items-center gap-2 text-zinc-300">
-                  <Check className="w-5 h-5 text-amber-500" />
-                  <span>Premium Features</span>
-                </li>
-                <li className="flex items-center gap-2 text-zinc-300">
-                  <Check className="w-5 h-5 text-amber-500" />
-                  <span>Zero Ads</span>
-                </li>
-                <li className="flex items-center gap-2 text-zinc-300">
-                  <Check className="w-5 h-5 text-amber-500" />
-                  <span>Priority Support</span>
-                </li>
-              </ul>
-              <button 
-                onClick={() => navigate(user ? "/pricing" : "/login")}
-                className="mt-6 w-full px-4 py-3 bg-amber-500 text-black font-bold rounded-lg hover:bg-amber-400 transition-colors"
-              >
-                Get Started
-              </button>
-            </motion.div>
-
-            {/* Yearly - Popular */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              viewport={{ once: true }}
-              className="p-8 bg-gradient-to-b from-amber-500/10 to-transparent border border-amber-500/30 rounded-2xl flex flex-col relative"
-            >
-              <div className="absolute top-4 right-4 flex items-center gap-1 text-amber-500 bg-amber-500/10 px-3 py-1 rounded-full text-xs font-bold">
-                <Star className="w-3 h-3" />
-                <span>Most Popular</span>
-              </div>
-              <h3 className="text-xl font-bold text-white mb-2">Yearly</h3>
-              <div className="flex items-baseline gap-1 mb-1">
-                <span className="text-4xl font-extrabold text-white">$69.99</span>
-                <span className="text-zinc-400">/year</span>
-              </div>
-              <p className="text-sm text-amber-500 font-semibold mb-6">Save 42% vs monthly</p>
-              <p className="text-sm text-zinc-400 mb-6">7-day free trial included</p>
-              <ul className="space-y-3 flex-1">
-                <li className="flex items-center gap-2 text-zinc-300">
-                  <Check className="w-5 h-5 text-amber-500" />
-                  <span>Everything in Monthly</span>
-                </li>
-                <li className="flex items-center gap-2 text-zinc-300">
-                  <Check className="w-5 h-5 text-amber-500" />
-                  <span>2 months free</span>
-                </li>
-                <li className="flex items-center gap-2 text-zinc-300">
-                  <Check className="w-5 h-5 text-amber-500" />
-                  <span>Annual savings</span>
-                </li>
-              </ul>
-              <button 
-                onClick={() => navigate(user ? "/pricing" : "/login")}
-                className="mt-6 w-full px-4 py-3 bg-amber-500 text-black font-bold rounded-lg hover:bg-amber-400 transition-colors"
-              >
-                Get Started
-              </button>
-            </motion.div>
-
-            {/* Lifetime */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2 }}
-              viewport={{ once: true }}
-              className="p-8 bg-zinc-900/50 border border-white/10 rounded-2xl flex flex-col"
-            >
-              <h3 className="text-xl font-bold text-white mb-2">Lifetime</h3>
-              <div className="flex items-baseline gap-1 mb-6">
-                <span className="text-4xl font-extrabold text-white">$129.99</span>
-                <span className="text-zinc-400">once</span>
-              </div>
-              <p className="text-sm text-zinc-400 mb-6">One-time payment, forever access</p>
-              <ul className="space-y-3 flex-1">
-                <li className="flex items-center gap-2 text-zinc-300">
-                  <Check className="w-5 h-5 text-amber-500" />
-                  <span>Everything Forever</span>
-                </li>
-                <li className="flex items-center gap-2 text-zinc-300">
-                  <Check className="w-5 h-5 text-amber-500" />
-                  <span>No recurring charges</span>
-                </li>
-                <li className="flex items-center gap-2 text-zinc-300">
-                  <Check className="w-5 h-5 text-amber-500" />
-                  <span>Immediate access</span>
-                </li>
-              </ul>
-              <button 
-                onClick={() => navigate(user ? "/pricing" : "/login")}
-                className="mt-6 w-full px-4 py-3 bg-amber-500 text-black font-bold rounded-lg hover:bg-amber-400 transition-colors"
-              >
-                Get Started
-              </button>
-            </motion.div>
-          </div>
+      {/* Final CTA */}
+      <section className="relative overflow-hidden px-6 py-24 text-center">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto h-72 max-w-3xl rounded-full bg-amber-500/15 blur-3xl" />
+        <div className="relative mx-auto max-w-2xl">
+          <MonitorSmartphone className="mx-auto mb-5 h-10 w-10 text-amber-400" aria-hidden="true" />
+          <h2 className="text-3xl font-extrabold text-white md:text-4xl">Ready to transcribe without limits?</h2>
+          <p className="mt-4 text-lg text-zinc-400">Start your {TRIAL_DAYS}-day free trial. Your phone unlocks the moment you sign in.</p>
+          <a href="#plans" className="mt-8 inline-flex items-center gap-2 rounded-xl bg-amber-400 px-9 py-4 text-base font-bold text-black shadow-xl shadow-amber-500/30 transition-all hover:-translate-y-0.5 hover:bg-amber-300">
+            Choose my plan <InfinityIcon className="h-5 w-5" aria-hidden="true" />
+          </a>
         </div>
       </section>
 
-      {/* CTA Section */}
-      <section className="py-20 bg-[#0C0C0E] border-t border-white/5">
-        <div className="max-w-3xl mx-auto text-center px-4">
-          <h2 className="text-4xl font-bold text-white mb-6">Ready to upgrade?</h2>
-          <p className="text-xl text-zinc-400 mb-8">Start your free 7-day trial. No credit card required for the trial period.</p>
-          <Link
-            to={user ? "/pricing" : "/login"}
-            className="inline-block px-8 py-4 bg-amber-500 text-black rounded-xl font-bold text-lg hover:bg-amber-400 transition-colors shadow-lg shadow-amber-500/20"
-          >
-            {user ? "View Plans" : "Get Started Now"}
-          </Link>
+      <footer className="border-t border-white/5 px-6 py-8 text-center text-xs text-zinc-500">
+        © {new Date().getFullYear()} Video to Text · Payments are processed securely by Stripe.
+      </footer>
+
+      {/* Sticky mobile call to action */}
+      {!isPremium && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-[#0C0C0E]/95 p-3 backdrop-blur md:hidden">
+          <a href="#plans" className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-400 py-3.5 text-sm font-bold text-black">
+            Start {TRIAL_DAYS}-day free trial <ArrowRight className="h-4 w-4 rtl:rotate-180" aria-hidden="true" />
+          </a>
         </div>
-      </section>
+      )}
     </div>
   );
 }
