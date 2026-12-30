@@ -52,3 +52,6 @@ firebase-debug.log*
 
 # Build artifacts
 *.tsbuildinfo
+
+.vercel
+.env*
