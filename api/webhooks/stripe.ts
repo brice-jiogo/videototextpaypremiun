@@ -11,9 +11,7 @@ import {
   writePremiumState,
 } from '../_helpers.js';
 
-// Stripe signs the raw body: it must not be parsed.
-export const config = { api: { bodyParser: false } };
-
+// Do not access req.body here: in @vercel/node req.body is a lazy getter, so leaving it untouched preserves the raw stream for Stripe signature verification.
 async function readRawBody(req: VercelRequest): Promise<Buffer> {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));

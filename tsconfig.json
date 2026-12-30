@@ -14,8 +14,7 @@
     "jsx": "react-jsx",
     "paths": {
       "@/*": ["./*"]
-    },
-    "allowImportingTsExtensions": true
+    }
   },
   "include": ["src", "api", "server.ts", "vite.config.ts"]
 }

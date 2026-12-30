@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { premiumStatusFromSubscription, subscriptionPeriodEnd } from '../api/_helpers.ts';
+import { premiumStatusFromSubscription, subscriptionPeriodEnd } from '../api/_helpers.js';
 
 test('maps Stripe subscription states to account status', () => {
   assert.equal(premiumStatusFromSubscription({ status: 'trialing' }), 'PREMIUM_TRIAL');
