@@ -205,11 +205,16 @@ export async function buildPremiumStateFromCheckoutSession(sessionId: string) {
   if (isLifetime && session.payment_status !== 'paid') throw new Error('Stripe payment is not completed yet.');
   const premiumStatus: PremiumStatus = isLifetime ? 'PREMIUM' : premiumStatusFromSubscription(subscription);
 
+  const resolvedUserId = session.client_reference_id || session.metadata?.userId || null;
+  const customerEmail = session.customer_details?.email || session.customer_email || null;
+
   return {
     session,
     planId,
-    userId: session.client_reference_id || session.metadata?.userId || null,
+    userId: resolvedUserId,
     updates: {
+      ...(resolvedUserId ? { uid: resolvedUserId } : {}),
+      ...(customerEmail ? { email: customerEmail } : {}),
       premiumStatus,
       premiumStartDate: new Date(session.created * 1000),
       premiumEndDate,
@@ -244,12 +249,22 @@ export async function buildPremiumStateFromCheckoutSession(sessionId: string) {
 export async function writePremiumState(userId: string, updates: Record<string, unknown>, payment?: Record<string, unknown>) {
   const app = getFirebaseAdminApp(true);
   const firestore = getFirestore(app);
+  const userRef = firestore.collection('users').doc(userId);
+  const existing = await userRef.get();
 
-  await firestore.collection('users').doc(userId).set({ ...updates, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+  await userRef.set(
+    {
+      uid: userId,
+      ...(!existing.exists ? { createdAt: FieldValue.serverTimestamp() } : {}),
+      ...updates,
+      updatedAt: FieldValue.serverTimestamp(),
+    },
+    { merge: true },
+  );
 
   if (payment) {
-    const paymentId = String(payment.stripeCheckoutSessionId || payment.stripeEventId || Date.now());
-    await firestore.collection('users').doc(userId).collection('payments').doc(paymentId).set(
+    const paymentId = String(payment.stripeCheckoutSessionId || payment.stripeInvoiceId || payment.stripeEventId || Date.now());
+    await userRef.collection('payments').doc(paymentId).set(
       { ...payment, createdAt: FieldValue.serverTimestamp() },
       { merge: true },
     );

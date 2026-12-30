@@ -22,15 +22,22 @@ async function readRawBody(req: VercelRequest): Promise<Buffer> {
 
 const toTimestamp = (seconds?: number | null) => (seconds ? Timestamp.fromDate(new Date(seconds * 1000)) : null);
 
-/** Finds the Firestore user for a Stripe customer, falling back to the uid stored in metadata. */
-async function findUserRef(customerId: string, metadataUserId?: string | null) {
+/** Finds the Firestore user for a Stripe customer, falling back to metadata uid or email. */
+async function findUserRef(customerId: string, metadataUserId?: string | null, email?: string | null) {
   const users = getAdminFirestore().collection('users');
   if (metadataUserId) {
     const direct = await users.doc(metadataUserId).get();
     if (direct.exists) return direct.ref;
   }
-  const snapshot = await users.where('stripeCustomerId', '==', customerId).limit(1).get();
-  return snapshot.empty ? null : snapshot.docs[0].ref;
+  if (customerId) {
+    const byCustomer = await users.where('stripeCustomerId', '==', customerId).limit(1).get();
+    if (!byCustomer.empty) return byCustomer.docs[0].ref;
+  }
+  if (email) {
+    const byEmail = await users.where('email', '==', email).limit(1).get();
+    if (!byEmail.empty) return byEmail.docs[0].ref;
+  }
+  return null;
 }
 
 async function syncFromSubscription(subscription: Stripe.Subscription, extra: Record<string, unknown> = {}) {
@@ -93,16 +100,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     switch (event.type) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session;
-        const userId = session.client_reference_id || session.metadata?.userId;
+        let userId = session.client_reference_id || session.metadata?.userId || null;
+        if (!userId) {
+          const fallbackRef = await findUserRef(
+            String(session.customer || ''),
+            null,
+            session.customer_details?.email || session.customer_email,
+          );
+          userId = fallbackRef?.id || null;
+        }
         if (!userId) break;
         const state = await buildPremiumStateFromCheckoutSession(session.id);
         await writePremiumState(String(userId), state.updates, { ...state.payment, stripeEventId: event.id });
         break;
       }
 
-      case 'invoice.paid': {
+      case 'invoice.paid':
+      case 'invoice.payment_succeeded': {
         const invoice = event.data.object as any;
-        const ref = await findUserRef(String(invoice.customer), invoice.parent?.subscription_details?.metadata?.userId);
+        const ref = await findUserRef(
+          String(invoice.customer || ''),
+          invoice.parent?.subscription_details?.metadata?.userId,
+          invoice.customer_email,
+        );
         if (!ref) break;
         const payment = {
           lastPaymentDate: toTimestamp(invoice.created),

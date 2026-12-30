@@ -16,6 +16,7 @@ import Dashboard from './pages/Dashboard';
 import Pricing from './pages/Pricing';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
+import { Privacy, Terms } from './pages/Legal';
 
 export default function App() {
   return (
@@ -30,6 +31,8 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/forgot-password" element={<ForgotPassword />} />
               <Route path="/pricing" element={<Pricing />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/privacy" element={<Privacy />} />
               <Route 
                 path="/dashboard" 
                 element={

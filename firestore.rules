@@ -1,38 +1,168 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file enforces access control and schema validation for
+// Firebase project `voice-reader-1c712` (shared across the Flutter mobile app
+// and React web billing portal).
+//
+// 1. Collection: /config/{document=**}
+//    - Server-only AI credentials and gateway configuration.
+//    - Client access: DENIED (read: false, write: false).
+//
+// 2. Collection: /_imagecompressorAiPrivate/{document=**}
+//    - Server-only abuse-control and private AI records.
+//    - Client access: DENIED (read: false, write: false).
+//
+// 3. Collection: /stripeEvents/{eventId}
+//    - Server-only Stripe webhook idempotency & audit log.
+//    - Client access: DENIED (read: false, write: false).
+//
+// 4. Collection: /users/{userId}
+//    Document ID: Firebase Auth UID (1..128 chars)
+//    Client Operations:
+//      - get: Authenticated owner only (list is DENIED to prevent enumeration)
+//      - create: Authenticated owner initializing their own FREE profile only
+//      - update: Authenticated owner updating benign profile fields only;
+//                all billing, entitlement, and identity fields are immutable
+//      - delete: DENIED
+//    Fields:
+//      - uid: string (required, immutable, must equal userId and request.auth.uid)
+//      - email: string | null (optional/nullable, <= 200 chars)
+//      - displayName: string | null (optional, <= 120 chars)
+//      - photoURL: string | null (optional, http/https URL <= 2048 chars)
+//      - lastLoginAt: timestamp | null (optional)
+//      - premiumStatus: string (required, must be 'FREE' on client create, server-immutable on update)
+//      - premiumActivationMessage: string | null (optional, <= 500 chars on create, server-immutable on update)
+//      - premiumStartDate: timestamp | null (must be null/absent on create, server-immutable on update)
+//      - premiumEndDate: timestamp | null (must be null/absent on create, server-immutable on update)
+//      - nextRenewalDate: timestamp | null (must be null/absent on create, server-immutable on update)
+//      - subscriptionType: string | null (must be null/absent on create, server-immutable on update)
+//      - subscriptionCancelAtPeriodEnd: bool (must be false/absent on create, server-immutable on update)
+//      - subscriptionCanceledAt: timestamp | null (must be null/absent on create, server-immutable on update)
+//      - billingInterval: string | null (must be null/absent on create, server-immutable on update)
+//      - isLifetime: bool (must be false/absent on create, server-immutable on update)
+//      - stripeCustomerId: string | null (must be null/absent on create, server-immutable on update)
+//      - stripeSubscriptionId: string | null (must be null/absent on create, server-immutable on update)
+//      - stripeLastCheckoutSessionId: string | null (must be null/absent on create, server-immutable on update)
+//      - lastPaymentDate: timestamp | null (must be null/absent on create, server-immutable on update)
+//      - lastPaymentAmount: number | null (must be null/absent on create, server-immutable on update)
+//      - lastPaymentCurrency: string | null (must be null/absent on create, server-immutable on update)
+//      - lastReceiptUrl: string | null (must be null/absent on create, server-immutable on update)
+//      - lastInvoiceUrl: string | null (must be null/absent on create, server-immutable on update)
+//      - createdAt: timestamp (required, immutable)
+//      - updatedAt: timestamp (required)
+//
+// 5. Subcollection: /users/{userId}/payments/{paymentId}
+//    - Server-written Stripe payment records (via Admin SDK webhook).
+//    - Client Operations: read (get, list) by authenticated owner only; write DENIED.
+//
+// 6. Collection: /app_reviews/{reviewId}
+//    - Positive in-app rating feedback (4-5 stars).
+//    - Client Operations: create only; read, update, delete DENIED.
+//    Fields:
+//      - stars: int (required, 4..5)
+//      - comment: string (required, 0..2000 chars)
+//      - uid: string | null (optional/nullable; if non-null must equal request.auth.uid)
+//      - createdAt: timestamp (required)
+//
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // 0. Global Safety Net
-    match /{document=**} { 
-      allow read, write: if false; 
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
     }
 
-    // Primitive definition
-    function isValidId(id) { 
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
-    }
-    function incoming() { 
-      return request.resource.data; 
-    }
-    function existing() { 
-      return resource.data; 
-    }
-    function isSignedIn() { 
-      return request.auth != null; 
+    function isValidDocId(docId) {
+      return docId is string && docId.size() > 0 && docId.size() <= 128;
     }
 
-    // User Profile Blueprint. Payment fields are written only by the trusted server/Admin SDK.
-    function isValidUser(data) {
-      return data.keys().hasAll(['email', 'uid', 'premiumStatus', 'createdAt'])
-        && data.email is string
-        && data.email.size() <= 200
-        && data.uid is string
-        && data.premiumStatus in ['FREE', 'PREMIUM', 'PREMIUM_TRIAL', 'CANCELING', 'PAST_DUE']
-        && (!('stripeCustomerId' in data) || data.stripeCustomerId == null || (data.stripeCustomerId is string && data.stripeCustomerId.size() <= 200))
-        && (!('stripeSubscriptionId' in data) || data.stripeSubscriptionId == null || (data.stripeSubscriptionId is string && data.stripeSubscriptionId.size() <= 200));
+    function isOwner(userId) {
+      return isAuthenticated() && isValidDocId(userId) && request.auth.uid == userId;
     }
 
-    function protectedBillingFields() {
+    function uidUnchanged(userId) {
+      return 'uid' in request.resource.data &&
+        request.resource.data.uid is string &&
+        request.resource.data.uid == userId &&
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    function uidNotModified() {
+      return 'uid' in request.resource.data &&
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUrl(url) {
+      return url is string &&
+        (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    function isNullOrAbsent(data, field) {
+      return !(field in data) || data[field] == null;
+    }
+
+    function isFalseOrAbsent(data, field) {
+      return !(field in data) || data[field] == false;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function allowedUserCreateFields() {
+      return [
+        'uid',
+        'email',
+        'displayName',
+        'photoURL',
+        'lastLoginAt',
+        'premiumStatus',
+        'premiumActivationMessage',
+        'premiumStartDate',
+        'premiumEndDate',
+        'nextRenewalDate',
+        'subscriptionType',
+        'subscriptionCancelAtPeriodEnd',
+        'subscriptionCanceledAt',
+        'billingInterval',
+        'isLifetime',
+        'stripeCustomerId',
+        'stripeSubscriptionId',
+        'stripeLastCheckoutSessionId',
+        'lastPaymentDate',
+        'lastPaymentAmount',
+        'lastPaymentCurrency',
+        'lastReceiptUrl',
+        'lastInvoiceUrl',
+        'createdAt',
+        'updatedAt'
+      ];
+    }
+
+    // Protected server-owned billing, entitlement, and identity fields that
+    // clients must NEVER modify on an existing user document.
+    function protectedUserFields() {
       return [
         'premiumStatus',
         'premiumActivationMessage',
@@ -51,31 +181,134 @@ service cloud.firestore {
         'lastPaymentAmount',
         'lastPaymentCurrency',
         'lastReceiptUrl',
-        'lastInvoiceUrl'
+        'lastInvoiceUrl',
+        'createdAt',
+        'uid'
       ];
     }
 
-    // Users Collection
+    // Benign profile metadata fields that the authenticated owner is permitted
+    // to update on their own document.
+    function clientMutableUserFields() {
+      return [
+        'email',
+        'displayName',
+        'photoURL',
+        'lastLoginAt',
+        'updatedAt'
+      ];
+    }
+
+    // Shared validator invoked on BOTH create and update of /users/{userId}.
+    function isValidUserProfile(data, userId) {
+      return uidUnchanged(userId) &&
+        (!('email' in data) || data.email == null ||
+          (data.email is string && data.email.size() <= 200)) &&
+        (!('displayName' in data) || data.displayName == null ||
+          (data.displayName is string && data.displayName.size() <= 120)) &&
+        (!('photoURL' in data) || data.photoURL == null ||
+          (isValidUrl(data.photoURL) && data.photoURL.size() <= 2048)) &&
+        (!('lastLoginAt' in data) || data.lastLoginAt == null ||
+          data.lastLoginAt is timestamp) &&
+        (!('createdAt' in data) || data.createdAt is timestamp) &&
+        ('updatedAt' in data && data.updatedAt is timestamp);
+    }
+
+    // Ensures a newly created user document starts strictly on the FREE tier
+    // with zero self-granted entitlements, dates, or Stripe identifiers.
+    function isInitialFreeUserCreate(data, userId) {
+      return hasOnlyAllowedFields(allowedUserCreateFields()) &&
+        hasRequiredFields(['uid', 'premiumStatus', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(data, userId) &&
+        data.createdAt is timestamp &&
+        data.premiumStatus == 'FREE' &&
+        (!('premiumActivationMessage' in data) ||
+          data.premiumActivationMessage == null ||
+          (data.premiumActivationMessage is string && data.premiumActivationMessage.size() <= 500)) &&
+        isNullOrAbsent(data, 'premiumStartDate') &&
+        isNullOrAbsent(data, 'premiumEndDate') &&
+        isNullOrAbsent(data, 'nextRenewalDate') &&
+        isNullOrAbsent(data, 'subscriptionType') &&
+        isFalseOrAbsent(data, 'subscriptionCancelAtPeriodEnd') &&
+        isNullOrAbsent(data, 'subscriptionCanceledAt') &&
+        isNullOrAbsent(data, 'billingInterval') &&
+        isFalseOrAbsent(data, 'isLifetime') &&
+        isNullOrAbsent(data, 'stripeCustomerId') &&
+        isNullOrAbsent(data, 'stripeSubscriptionId') &&
+        isNullOrAbsent(data, 'stripeLastCheckoutSessionId') &&
+        isNullOrAbsent(data, 'lastPaymentDate') &&
+        isNullOrAbsent(data, 'lastPaymentAmount') &&
+        isNullOrAbsent(data, 'lastPaymentCurrency') &&
+        isNullOrAbsent(data, 'lastReceiptUrl') &&
+        isNullOrAbsent(data, 'lastInvoiceUrl');
+    }
+
+    // Ensures an owner update only touches benign profile fields and preserves
+    // all protected server-owned billing and identity fields untouched.
+    function isValidUserUpdate(data, userId) {
+      return uidNotModified() &&
+        areImmutableFieldsUnchanged(protectedUserFields()) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(clientMutableUserFields()) &&
+        isValidUserProfile(data, userId);
+    }
+
+    // Validates positive in-app review submissions (/app_reviews/{reviewId}).
+    function isValidAppReview(data) {
+      return hasOnlyAllowedFields(['stars', 'comment', 'uid', 'createdAt']) &&
+        hasRequiredFields(['stars', 'comment', 'createdAt']) &&
+        data.stars is int &&
+        data.stars >= 4 &&
+        data.stars <= 5 &&
+        data.comment is string &&
+        data.comment.size() <= 2000 &&
+        (!('uid' in data) ||
+          data.uid == null ||
+          (isAuthenticated() && data.uid is string && data.uid == request.auth.uid)) &&
+        data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // AI credentials/config and abuse-control records are server-only.
+    match /config/{document=**} {
+      allow read, write: if false;
+    }
+
+    match /_imagecompressorAiPrivate/{document=**} {
+      allow read, write: if false;
+    }
+
+    // Stripe webhook idempotency records are server-only.
+    match /stripeEvents/{eventId} {
+      allow read, write: if false;
+    }
+
+    // Shared web + mobile user account & PANKAKA billing state.
     match /users/{userId} {
-      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
-
-      // We allow a user to create their own profile, MUST be FREE tier initially
-      allow create: if isSignedIn() && isValidId(userId) && request.auth.uid == userId
-        && isValidUser(incoming())
-        && incoming().premiumStatus == 'FREE'
-        && (!('stripeCustomerId' in incoming()) || incoming().stripeCustomerId == null)
-        && (!('stripeSubscriptionId' in incoming()) || incoming().stripeSubscriptionId == null);
-
-      // Users may edit only non-billing profile data. Billing status is server-owned.
-      allow update: if isSignedIn() && isValidId(userId) && request.auth.uid == userId
-        && !incoming().diff(existing()).affectedKeys().hasAny(protectedBillingFields());
-
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isInitialFreeUserCreate(request.resource.data, userId);
+      allow update: if isOwner(userId) && isValidUserUpdate(request.resource.data, userId);
       allow delete: if false;
 
+      // Stripe payment history written exclusively by the backend webhook.
       match /payments/{paymentId} {
-        allow read: if isSignedIn() && request.auth.uid == userId;
+        allow read: if isOwner(userId) && isValidDocId(paymentId);
         allow write: if false;
       }
+    }
+
+    // Positive (4-5 star) in-app review submissions.
+    match /app_reviews/{reviewId} {
+      allow create: if isValidDocId(reviewId) && isValidAppReview(request.resource.data);
+      allow read, update, delete: if false;
+    }
+
+    // Default global deny fallback for all unmatched paths.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

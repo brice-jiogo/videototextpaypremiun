@@ -163,8 +163,14 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="border-t border-white/5 px-6 py-8 text-center text-xs text-zinc-500">
-        © {new Date().getFullYear()} Video to Text · Payments are processed securely by Stripe.
+      <footer className="border-t border-white/5 px-6 py-8 pb-24 text-center text-xs text-zinc-500 md:pb-8">
+        <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 sm:flex-row">
+          <p>© {new Date().getFullYear()} Video to Text · Payments are processed securely by Stripe.</p>
+          <div className="flex items-center gap-6">
+            <Link to="/terms" className="hover:text-zinc-300 transition-colors">Terms &amp; Refund Policy</Link>
+            <Link to="/privacy" className="hover:text-zinc-300 transition-colors">Privacy Policy</Link>
+          </div>
+        </div>
       </footer>
 
       {/* Sticky mobile call to action */}

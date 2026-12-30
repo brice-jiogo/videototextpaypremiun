@@ -91,20 +91,8 @@ export default function Login() {
         showToast('Welcome back! Signed in successfully', 'success');
         navigate(nextPath);
       } else {
-        const cred = await createUserWithEmailAndPassword(auth, email, password);
+        await createUserWithEmailAndPassword(auth, email, password);
         showToast('Account created successfully! Welcome aboard.', 'success');
-
-        // Attempt to mark email as verified on the server using Firebase Admin
-        try {
-          const token = await cred.user.getIdToken(true);
-          await fetch('/api/mark-email-verified', {
-            method: 'POST',
-            headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-          });
-        } catch (markErr) {
-          console.warn('Could not mark email verified on server:', markErr);
-        }
-
         navigate(nextPath);
       }
     } catch (err: any) {

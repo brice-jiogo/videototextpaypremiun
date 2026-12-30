@@ -47,6 +47,8 @@ pids/
 .firebase/
 .firebaserc
 .env.production
+firebase-debug.log*
+.vercel/
 
 # Build artifacts
 *.tsbuildinfo
